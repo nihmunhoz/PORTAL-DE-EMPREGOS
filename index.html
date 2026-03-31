@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ConectaItape | Portal de Oportunidades</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+        
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            background-color: #0f172a; 
+            color: #f1f5f9;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .gradient-brand {
+            background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+        }
+
+        .card-dark {
+            background-color: #1e293b;
+            border: 1px solid #334155;
+        }
+
+        .active-tab-user { 
+            color: #a855f7 !important; 
+            border-bottom: 3px solid #a855f7;
+        }
+
+        .active-tab-company { 
+            color: #10b981 !important; 
+            border-bottom: 3px solid #10b981;
+        }
+
+        .modal-blur {
+            backdrop-filter: blur(12px);
+            background-color: rgba(15, 23, 42, 0.9);
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .animate-up { animation: slideUp 0.4s ease-out forwards; }
+
+        .star-active { fill: #fbbf24; color: #fbbf24 !important; }
+
+        input, textarea, select {
+            font-size: 16px !important;
+            max-width: 100%;
+        }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
+
+        @media (max-width: 768px) {
+            main { padding-bottom: 100px; }
+        }
+    </style>
+</head>
+<body class="selection:bg-purple-500/30">
+
+    <!-- ECRÃ DE AUTENTICAÇÃO -->
+    <div id="auth-screen" class="fixed inset-0 z-[200] bg-slate-950 flex flex-col items-center justify-center p-6 text-center">
+        <div class="mb-12 animate-up">
+            <div class="flex items-center justify-center gap-3 mb-4">
+                <div class="w-16 h-16 md:w-20 md:h-20 gradient-brand rounded-[1.5rem] md:rounded-[2rem] flex items-center justify-center text-white shadow-2xl shadow-purple-500/20">
+                    <i data-lucide="share-2" class="w-8 h-8 md:w-10 md:h-10"></i>
+                </div>
+                <h1 class="text-4xl md:text-6xl font-black text-white tracking-tighter uppercase">Conecta<span class="text-purple-400">Itape</span></h1>
+            </div>
+            <p class="text-slate-400 text-sm md:text-lg font-medium">O portal de Itapetininga para jovens talentos</p>
+        </div>
+
+        <div class="flex flex-col gap-4 w-full max-w-sm">
+            <button onclick="loginAs('user')" class="card-dark p-5 md:p-6 rounded-[2rem] hover:border-purple-500 hover:scale-[1.02] transition-all text-left flex items-center gap-5 shadow-xl animate-up">
+                <div class="w-12 h-12 bg-purple-600 text-white rounded-xl flex items-center justify-center shrink-0">
+                    <i data-lucide="user" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h3 class="text-lg font-black text-white uppercase tracking-tight">Sou Candidato</h3>
+                    <p class="text-slate-400 text-[10px]">Procure vagas e envie o seu currículo.</p>
+                </div>
+            </button>
+
+            <button onclick="loginAs('company')" class="card-dark p-5 md:p-6 rounded-[2rem] hover:border-emerald-500 hover:scale-[1.02] transition-all text-left flex items-center gap-5 shadow-xl animate-up" style="animation-delay: 0.1s">
+                <div class="w-12 h-12 bg-emerald-600 text-white rounded-xl flex items-center justify-center shrink-0">
+                    <i data-lucide="building-2" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h3 class="text-lg font-black text-white uppercase tracking-tight">Sou Empresa</h3>
+                    <p class="text-slate-400 text-[10px]">Publique vagas e contrate talentos.</p>
+                </div>
+            </button>
+        </div>
+    </div>
+
+    <!-- ESTRUTURA PRINCIPAL DA APLICAÇÃO -->
+    <div id="main-app" class="hidden min-h-screen flex flex-col">
+        <!-- NAVEGAÇÃO SUPERIOR -->
+        <nav class="sticky top-0 z-50 bg-slate-900/80 backdrop-blur-xl border-b border-slate-800">
+            <div class="max-w-7xl mx-auto px-4 md:px-6 h-16 md:h-20 flex justify-between items-center gap-4">
+                <div class="flex items-center gap-2 md:gap-3 cursor-pointer overflow-hidden shrink-0" onclick="logout()">
+                    <div class="w-8 h-8 md:w-10 md:h-10 gradient-brand rounded-lg md:rounded-xl flex items-center justify-center text-white shrink-0">
+                        <i data-lucide="share-2" class="w-5 h-5 md:w-6 md:h-6"></i>
+                    </div>
+                    <span class="font-black text-lg md:text-2xl text-white tracking-tighter truncate uppercase">Conecta<span class="text-purple-400">Itape</span></span>
+                </div>
+                <div id="desktop-nav" class="hidden md:flex items-center gap-1 h-full overflow-x-auto"></div>
+                <button onclick="logout()" class="p-2 text-slate-400 hover:text-red-400 transition-colors shrink-0"><i data-lucide="log-out" class="w-5 h-5 md:w-6 md:h-6"></i></button>
+            </div>
+        </nav>
+
+        <!-- NAVEGAÇÃO MOBILE -->
+        <nav class="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-slate-900 border-t border-slate-800 px-2 py-2">
+            <div id="mobile-nav" class="flex justify-around items-center"></div>
+        </nav>
+
+        <!-- ÁREA DE CONTEÚDO -->
+        <main class="flex-1 max-w-5xl mx-auto w-full p-4 md:p-8">
+            <div id="content-area"></div>
+        </main>
+    </div>
+
+    <!-- MODAIS E AVISOS -->
+    <div id="modal-container"></div>
+    <div id="toast" class="fixed bottom-24 md:bottom-10 left-1/2 -translate-x-1/2 z-[300] hidden">
+        <div id="toast-body" class="px-6 py-3 md:px-8 md:py-4 rounded-2xl shadow-2xl font-bold flex items-center gap-3 animate-up text-white text-xs md:text-sm">
+            <i id="toast-icon" data-lucide="info"></i>
+            <span id="toast-msg">Mensagem</span>
+        </div>
+    </div>
+
+    <script>
+        // --- ESTADO DOS DADOS ---
+        let userRole = null;
+        let activeTab = 'inicio';
+        
+        let userData = { 
+            name: '', age: '', address: '', bio: '', years: '', avatar: 'user',
+            phone: '', education: '', experience: '', favorites: [], cvFileName: ''
+        };
+
+        let posts = [
+            { id: 1, author: 'Maria Souza', text: 'Dica: O Sine Itapetininga está com atendimento reforçado hoje!', likes: 5, liked: false, comments: [{author: 'João', text: 'Obrigado pela dica!'}] },
+            { id: 2, author: 'Sacolão do Centro', text: 'Estamos à procura de novos talentos para reposição!', likes: 12, liked: true, comments: [] }
+        ];
+
+        let jobs = [
+            { id: 10, title: 'Atendente de Loja', company: 'Moda Itapê', salary: 'R$ 1.650,00', hours: '44h semanais', minAge: 18, maxAge: 35, description: 'Atendimento direto ao cliente no setor de vestuário e organização de stock.', requirements: 'Ensino Secundário completo, boa comunicação e disponibilidade de horário.', benefits: 'Subsídio de Transporte, Subsídio de Refeição e Plano Odontológico.', city: 'Itapetininga', type: 'CLT', model: 'Presencial', area: 'Vendas' },
+            { id: 11, title: 'Auxiliar Administrativo', company: 'Logística Regional', salary: 'R$ 2.100,00', hours: '08h às 18h', minAge: 16, maxAge: 24, description: 'Auxílio na organização de documentos, preenchimento de folhas de cálculo e suporte ao RH.', requirements: 'Conhecimento básico em Excel e a frequentar o Ensino Superior ou Técnico.', benefits: 'Seguro de Vida e Auxílio Creche.', city: 'Sorocaba', type: 'Jovem Aprendiz', model: 'Híbrido', area: 'Financeiro' },
+            { id: 12, title: 'Social Media', company: 'Agência Criativa', salary: 'R$ 1.800,00', hours: 'Flexível', minAge: 18, maxAge: 30, description: 'Gestão de redes sociais, criação de conteúdo visual e interação com seguidores.', requirements: 'Portfólio de artes ou textos e conhecimento em ferramentas de design.', benefits: 'Teletrabalho e Bónus por meta.', city: 'Itapetininga', type: 'Estagiário', model: 'Remoto', area: 'Marketing' }
+        ];
+
+        let candidates = [
+            { id: 1, name: 'Lucas Oliveira', age: 24, city: 'Centro, Itapetininga', bio: 'À procura da primeira oportunidade na área administrativa. Sou proativo e organizado.', skills: ['Excel', 'Comunicação'], phone: '(15) 99887-7665', education: 'Ensino Secundário Técnico', experience: 'Trabalhei 2 anos na Renner como auxiliar de stock e atendimento ao público.' },
+            { id: 2, name: 'Ana Clara Santos', age: 19, city: 'Vila Rio Branco, Itapetininga', bio: 'A frequentar marketing, procuro estágio para aplicar conhecimentos em redes sociais.', skills: ['Canva', 'Copywriting'], phone: '(15) 99123-4567', education: 'Ensino Superior Incompleto', experience: 'Freelancer de social media para pequenas lojas locais.' }
+        ];
+
+        let notifications = [];
+        let jobFilters = { search: '', city: '', area: '', model: '' };
+
+        // --- FUNÇÕES CORE ---
+        function loginAs(role) {
+            userRole = role;
+            if(role === 'user') {
+                userData.name = 'Lucas Oliveira';
+                userData.age = '24';
+                userData.address = 'Centro, Itapetininga';
+                userData.bio = 'Estudante de administração em busca de desafios.';
+                userData.phone = '(15) 99887-7665';
+                userData.education = 'Ensino Médio Técnico';
+                userData.experience = 'Trabalhei 2 anos na Renner como auxiliar.';
+            } else {
+                userData.name = 'Empresa Exemplo Itapê';
+                userData.years = '10';
+                userData.address = 'Distrito Industrial, Itapetininga';
+                userData.bio = 'Líder no setor de retalho regional.';
+            }
+            document.getElementById('auth-screen').classList.add('hidden');
+            document.getElementById('main-app').classList.remove('hidden');
+            renderMenus();
+            navigateTo('inicio');
+        }
+
+        function logout() { location.reload(); }
+
+        function renderMenus() {
+            const desk = document.getElementById('desktop-nav');
+            const mob = document.getElementById('mobile-nav');
+            let items = userRole === 'user' ? 
+                [{id:'inicio',label:'INÍCIO',icon:'home'},{id:'vagas',label:'VAGAS',icon:'briefcase'},{id:'mapa',label:'MAPA',icon:'map'},{id:'notif',label:'NOTIFICAÇÕES',icon:'bell'},{id:'perfil',label:'PERFIL',icon:'user'}] :
+                [{id:'inicio',label:'INÍCIO',icon:'home'},{id:'candidatos',label:'CANDIDATOS',icon:'users'},{id:'vagas-empresa',label:'+ VAGA',icon:'plus-circle'},{id:'notif',label:'NOTIFICAÇÕES',icon:'bell'},{id:'perfil',label:'PERFIL',icon:'building-2'}];
+
+            desk.innerHTML = items.map(i => `<button onclick="navigateTo('${i.id}')" id="desk-tab-${i.id}" class="h-full px-4 text-[11px] font-black text-slate-400 hover:text-white transition-all border-b-2 border-transparent whitespace-nowrap uppercase">${i.label}</button>`).join('');
+            mob.innerHTML = items.map(i => `<button onclick="navigateTo('${i.id}')" id="mob-tab-${i.id}" class="flex flex-col items-center gap-1 text-slate-400"><i data-lucide="${i.icon}" class="w-5 h-5"></i><span class="text-[8px] font-bold uppercase">${i.label.split(' ')[0]}</span></button>`).join('');
+            lucide.createIcons();
+        }
+
+        function navigateTo(tabId) {
+            activeTab = tabId;
+            document.querySelectorAll('#desktop-nav button, #mobile-nav button').forEach(b => b.classList.remove('active-tab-user', 'active-tab-company', 'text-purple-400', 'text-emerald-400'));
+            const activeClass = userRole === 'user' ? 'active-tab-user' : 'active-tab-company';
+            const activeColor = userRole === 'user' ? 'text-purple-400' : 'text-emerald-400';
+            const d = document.getElementById(`desk-tab-${tabId}`);
+            const m = document.getElementById(`mob-tab-${tabId}`);
+            if(d) d.classList.add(activeClass);
+            if(m) m.classList.add(activeColor);
+            renderView();
+            window.scrollTo(0,0);
+        }
+
+        function renderView() {
+            const area = document.getElementById('content-area');
+            area.innerHTML = '';
+            if (activeTab === 'inicio') renderInicio(area);
+            else if (activeTab === 'vagas') renderJobsView(area);
+            else if (activeTab === 'candidatos') renderCandidates(area);
+            else if (activeTab === 'vagas-empresa') renderCompanyJobs(area);
+            else if (activeTab === 'mapa') area.innerHTML = `<div class="h-[65vh] md:h-[75vh] w-full card-dark rounded-[2rem] md:rounded-[3rem] overflow-hidden animate-up"><iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d58546.10826184572!2d-48.08779015000001!3d-23.5822365!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x94c5d26e492215c5%3A0xc6e4c27254580695!2sItapetininga%2C%20SP!5e0!3m2!1spt-BR!2sbr!4v1710000000000" width="100%" height="100%" style="border:0;" allowfullscreen=""></iframe></div>`;
+            else if (activeTab === 'notif') renderNotifications(area);
+            else if (activeTab === 'perfil') renderProfileView(area);
+            lucide.createIcons();
+        }
+
+        // --- FEED DE INÍCIO ---
+        function renderInicio(area) {
+            area.innerHTML = `
+                <div class="max-w-2xl mx-auto space-y-4 md:space-y-6">
+                    <div class="card-dark p-5 md:p-6 rounded-[1.5rem] md:rounded-[2rem] animate-up">
+                        <textarea id="post-text" class="w-full bg-slate-900 border border-slate-800 rounded-2xl p-4 text-white text-sm outline-none focus:ring-2 focus:ring-purple-500 resize-none" rows="3" placeholder="Partilhe algo com a comunidade..."></textarea>
+                        <div class="flex justify-between items-center mt-4">
+                            <button onclick="addPost()" class="gradient-brand px-6 md:px-8 py-2 md:py-2.5 rounded-xl font-black text-white text-xs ml-auto uppercase">Publicar</button>
+                        </div>
+                    </div>
+                    <div id="posts-container" class="space-y-4 md:space-y-6 pb-20"></div>
+                </div>`;
+            renderPosts();
+        }
+
+        function renderPosts() {
+            const container = document.getElementById('posts-container');
+            if(!container) return;
+            container.innerHTML = posts.map(p => `
+                <div class="card-dark p-5 md:p-6 rounded-[1.5rem] md:rounded-[2rem] animate-up">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-8 h-8 md:w-10 md:h-10 gradient-brand rounded-full flex items-center justify-center font-black text-white text-[10px] md:text-xs">${p.author[0]}</div>
+                        <p class="text-xs md:text-sm font-black text-white">${p.author}</p>
+                    </div>
+                    <p class="text-slate-300 text-xs md:text-sm mb-6">${p.text}</p>
+                    <div class="flex items-center gap-4 pt-4 border-t border-slate-800">
+                        <button onclick="toggleLike(${p.id})" class="flex items-center gap-1 text-[10px] md:text-xs font-black transition-colors ${p.liked ? 'text-purple-400' : 'text-slate-500'}">
+                            <i data-lucide="heart" class="w-4 h-4 ${p.liked ? 'fill-current' : ''}"></i> ${p.likes}
+                        </button>
+                        <button onclick="toggleComments(${p.id})" class="flex items-center gap-1 text-[10px] md:text-xs font-black text-slate-500"><i data-lucide="message-circle" class="w-4 h-4"></i> ${p.comments.length}</button>
+                    </div>
+                    <div id="comments-${p.id}" class="hidden mt-4 space-y-3 pl-4 border-l-2 border-slate-800">
+                        ${p.comments.map(c => `<div class="bg-slate-900/50 p-2 rounded-xl"><p class="text-[9px] font-black text-emerald-400">${c.author}</p><p class="text-[11px] text-slate-300">${c.text}</p></div>`).join('')}
+                        <div class="flex gap-2 mt-2">
+                            <input type="text" id="input-comment-${p.id}" class="flex-1 bg-slate-900 border border-slate-800 rounded-lg p-2 text-xs text-white outline-none" placeholder="Comentar...">
+                            <button onclick="addComment(${p.id})" class="bg-emerald-600 px-3 rounded-lg text-[10px] font-bold text-white uppercase">Enviar</button>
+                        </div>
+                    </div>
+                </div>`).join('');
+            lucide.createIcons();
+        }
+
+        function toggleLike(id) {
+            const p = posts.find(post => post.id === id);
+            p.liked = !p.liked; 
+            p.likes += p.liked ? 1 : -1;
+            renderPosts();
+        }
+
+        function toggleComments(id) { document.getElementById(`comments-${id}`).classList.toggle('hidden'); }
+
+        function addComment(id) {
+            const input = document.getElementById(`input-comment-${id}`);
+            if(!input.value.trim()) return;
+            posts.find(p => p.id === id).comments.push({ author: userData.name || 'Anónimo', text: input.value });
+            input.value = '';
+            renderPosts();
+            document.getElementById(`comments-${id}`).classList.remove('hidden');
+        }
+
+        function addPost() {
+            const t = document.getElementById('post-text').value;
+            if(!t.trim()) return;
+            posts.unshift({ id: Date.now(), author: userData.name, text: t, likes: 0, liked: false, comments: [] });
+            document.getElementById('post-text').value = '';
+            renderPosts();
+            showToast('A sua publicação foi enviada!');
+        }
+
+        // --- VAGAS DE EMPREGO ---
+        function renderJobsView(area) {
+            const filteredJobs = jobs.filter(j => {
+                const matchSearch = j.title.toLowerCase().includes(jobFilters.search.toLowerCase()) || j.company.toLowerCase().includes(jobFilters.search.toLowerCase());
+                const matchCity = !jobFilters.city || j.city.toLowerCase() === jobFilters.city.toLowerCase();
+                const matchArea = !jobFilters.area || j.area.toLowerCase() === jobFilters.area.toLowerCase();
+                const matchModel = !jobFilters.model || j.model.toLowerCase() === jobFilters.model.toLowerCase();
+                return matchSearch && matchCity && matchArea && matchModel;
+            });
+
+            area.innerHTML = `
+                <div class="mb-6 md:mb-10 animate-up">
+                    <h2 class="text-2xl md:text-3xl font-black mb-6 uppercase tracking-tighter">Vagas em <span class="text-purple-400">Itapetininga</span></h2>
+                    <div class="card-dark p-4 md:p-6 rounded-[1.5rem] md:rounded-[2rem] grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <div class="relative">
+                            <i data-lucide="search" class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500"></i>
+                            <input type="text" placeholder="Cargo ou empresa..." class="w-full bg-slate-900 border border-slate-800 rounded-xl py-3 pl-10 pr-4 text-xs outline-none focus:ring-1 focus:ring-purple-500" value="${jobFilters.search}" oninput="updateJobFilter('search', this.value)">
+                        </div>
+                        <select onchange="updateJobFilter('city', this.value)" class="bg-slate-900 border border-slate-800 rounded-xl py-3 px-4 text-xs outline-none text-slate-300">
+                            <option value="">Cidades (Todas)</option>
+                            <option value="Itapetininga" ${jobFilters.city === 'Itapetininga' ? 'selected' : ''}>Itapetininga</option>
+                            <option value="Sorocaba" ${jobFilters.city === 'Sorocaba' ? 'selected' : ''}>Sorocaba</option>
+                            <option value="Tatuí" ${jobFilters.city === 'Tatuí' ? 'selected' : ''}>Tatuí</option>
+                        </select>
+                        <select onchange="updateJobFilter('area', this.value)" class="bg-slate-900 border border-slate-800 rounded-xl py-3 px-4 text-xs outline-none text-slate-300">
+                            <option value="">Áreas (Todas)</option>
+                            <option value="Vendas" ${jobFilters.area === 'Vendas' ? 'selected' : ''}>Vendas</option>
+                            <option value="Financeiro" ${jobFilters.area === 'Financeiro' ? 'selected' : ''}>Financeiro</option>
+                            <option value="Marketing" ${jobFilters.area === 'Marketing' ? 'selected' : ''}>Marketing</option>
+                        </select>
+                        <select onchange="updateJobFilter('model', this.value)" class="bg-slate-900 border border-slate-800 rounded-xl py-3 px-4 text-xs outline-none text-slate-300">
+                            <option value="">Modelo (Todos)</option>
+                            <option value="Presencial" ${jobFilters.model === 'Presencial' ? 'selected' : ''}>Presencial</option>
+                            <option value="Remoto" ${jobFilters.model === 'Remoto' ? 'selected' : ''}>Remoto</option>
+                            <option value="Híbrido" ${jobFilters.model === 'Híbrido' ? 'selected' : ''}>Híbrido</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 pb-24">
+                    ${filteredJobs.map(j => {
+                        const isFav = userData.favorites.includes(j.id);
+                        return `<div class="card-dark p-6 md:p-8 rounded-[2rem] flex flex-col justify-between relative">
+                            <button onclick="toggleFavorite(${j.id})" class="absolute top-6 right-6 p-2 rounded-full hover:bg-slate-800 transition-colors z-10">
+                                <i data-lucide="star" class="w-5 h-5 ${isFav ? 'star-active' : 'text-slate-600'}"></i>
+                            </button>
+                            <div>
+                                <h3 class="text-lg md:text-xl font-black text-white pr-8">${j.title}</h3>
+                                <p class="text-purple-400 font-bold mb-4 uppercase text-[10px] tracking-widest">${j.company}</p>
+                                <div class="flex flex-wrap gap-2 mb-6">
+                                    <span class="bg-slate-800 px-3 py-1 rounded-lg text-[8px] md:text-[9px] font-bold text-slate-400 uppercase">${j.city}</span>
+                                    <span class="bg-purple-500/10 px-3 py-1 rounded-lg text-[8px] md:text-[9px] font-bold text-purple-400 uppercase">${j.type}</span>
+                                    <span class="bg-emerald-500/10 px-3 py-1 rounded-lg text-[8px] md:text-[9px] font-bold text-emerald-400 uppercase">${j.model}</span>
+                                </div>
+                            </div>
+                            <button onclick="openJobDetailsModal(${j.id})" class="gradient-brand py-3 md:py-4 rounded-xl md:rounded-2xl font-black text-white transition-all text-[10px] md:text-xs hover:shadow-xl hover:shadow-purple-500/20 active:scale-95 uppercase">Ver Detalhes Completos</button>
+                        </div>`
+                    }).join('')}
+                </div>`;
+            lucide.createIcons();
+        }
+
+        function openJobDetailsModal(id) {
+            const j = jobs.find(job => job.id === id);
+            const container = document.getElementById('modal-container');
+            container.innerHTML = `
+                <div class="fixed inset-0 z-[150] modal-blur flex items-center justify-center p-4">
+                    <div class="card-dark w-full max-w-2xl rounded-[2.5rem] p-6 md:p-10 animate-up overflow-y-auto max-h-[90vh]">
+                        <div class="flex justify-between items-start mb-6">
+                            <div>
+                                <h3 class="text-2xl md:text-4xl font-black text-white uppercase tracking-tighter leading-tight">${j.title}</h3>
+                                <p class="text-purple-400 font-extrabold uppercase text-xs md:text-sm tracking-widest mt-1">${j.company}</p>
+                            </div>
+                            <button onclick="closeModal()" class="p-2 text-slate-500 hover:text-white transition-colors"><i data-lucide="x" class="w-6 h-6"></i></button>
+                        </div>
+
+                        <!-- GRID DE INFORMAÇÕES RÁPIDAS -->
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-8">
+                            <div class="bg-slate-900/50 p-3 rounded-2xl border border-slate-800">
+                                <span class="text-[8px] font-black text-slate-500 block uppercase mb-1">Salário</span>
+                                <span class="text-xs font-bold text-emerald-400">${j.salary}</span>
+                            </div>
+                            <div class="bg-slate-900/50 p-3 rounded-2xl border border-slate-800">
+                                <span class="text-[8px] font-black text-slate-500 block uppercase mb-1">Modelo</span>
+                                <span class="text-xs font-bold text-white uppercase">${j.model}</span>
+                            </div>
+                            <div class="bg-slate-900/50 p-3 rounded-2xl border border-slate-800">
+                                <span class="text-[8px] font-black text-slate-500 block uppercase mb-1">Cidade</span>
+                                <span class="text-xs font-bold text-white uppercase">${j.city}</span>
+                            </div>
+                            <div class="bg-slate-900/50 p-3 rounded-2xl border border-slate-800">
+                                <span class="text-[8px] font-black text-slate-500 block uppercase mb-1">Carga</span>
+                                <span class="text-xs font-bold text-white uppercase">${j.hours}</span>
+                            </div>
+                        </div>
+
+                        <div class="space-y-8 text-left mb-10">
+                            <section>
+                                <h4 class="text-[10px] font-black text-purple-400 uppercase tracking-widest mb-3 flex items-center gap-2">
+                                    <i data-lucide="align-left" class="w-3 h-3"></i> Descrição da Oportunidade
+                                </h4>
+                                <p class="text-slate-300 text-sm leading-relaxed">${j.description}</p>
+                            </section>
+
+                            <section>
+                                <h4 class="text-[10px] font-black text-purple-400 uppercase tracking-widest mb-3 flex items-center gap-2">
+                                    <i data-lucide="check-circle" class="w-3 h-3"></i> Exigências e Requisitos
+                                </h4>
+                                <p class="text-slate-300 text-sm leading-relaxed">${j.requirements || 'Ensino secundário completo e proatividade.'}</p>
+                            </section>
+
+                            <section>
+                                <h4 class="text-[10px] font-black text-purple-400 uppercase tracking-widest mb-3 flex items-center gap-2">
+                                    <i data-lucide="gift" class="w-3 h-3"></i> Benefícios Oferecidos
+                                </h4>
+                                <p class="text-slate-300 text-sm leading-relaxed">${j.benefits || 'Subsídio de Transporte e Subsídio de Refeição.'}</p>
+                            </section>
+                        </div>
+
+                        <div class="flex flex-col md:flex-row gap-4 sticky bottom-0 bg-slate-900/10 backdrop-blur-md pt-4">
+                            <button onclick="openApplyForm(${j.id})" class="flex-1 gradient-brand py-4 rounded-2xl font-black text-white uppercase text-xs shadow-xl shadow-purple-500/20 active:scale-95 transition-transform">Quero candidatar-me</button>
+                            <button onclick="closeModal()" class="px-8 py-4 bg-slate-800 rounded-2xl text-slate-400 font-bold uppercase text-xs hover:text-white transition-colors">Fechar</button>
+                        </div>
+                    </div>
+                </div>`;
+            lucide.createIcons();
+        }
+
+        // --- FORMULÁRIO DE CANDIDATURA (FUNCIONALIDADE RESTAURADA) ---
+        function openApplyForm(jobId) {
+            const j = jobs.find(job => job.id === jobId);
+            const container = document.getElementById('modal-container');
+            container.innerHTML = `
+                <div class="fixed inset-0 z-[160] modal-blur flex items-center justify-center p-4">
+                    <div class="card-dark w-full max-w-xl rounded-[2.5rem] p-6 md:p-10 animate-up overflow-y-auto max-h-[90vh]">
+                        <h3 class="text-xl md:text-2xl font-black text-white mb-6 uppercase tracking-tight">Formulário de Candidatura</h3>
+                        <p class="text-slate-400 text-xs mb-8">Vaga: <span class="text-purple-400 font-bold">${j.title} em ${j.company}</span></p>
+                        
+                        <div class="space-y-5 text-left">
+                            <div>
+                                <label class="text-[9px] font-black text-slate-500 mb-1 block uppercase">Nome Completo</label>
+                                <input type="text" id="app-name" class="w-full bg-slate-900 border border-slate-800 rounded-xl p-3 text-white text-sm" value="${userData.name}">
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="text-[9px] font-black text-slate-500 mb-1 block uppercase">Idade</label>
+                                    <input type="number" id="app-age" class="w-full bg-slate-900 border border-slate-800 rounded-xl p-3 text-white text-sm" value="${userData.age}">
+                                </div>
+                                <div>
+                                    <label class="text-[9px] font-black text-slate-500 mb-1 block uppercase">Telefone</label>
+                                    <input type="text" id="app-phone" class="w-full bg-slate-900 border border-slate-800 rounded-xl p-3 text-white text-sm" value="${userData.phone}">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="text-[9px] font-black text-slate-500 mb-1 block uppercase">Experiência Profissional</label>
+                                <textarea id="app-exp" class="w-full bg-slate-900 border border-slate-800 rounded-xl p-3 text-white text-sm h-24" placeholder="Descreva brevemente as suas experiências anteriores...">${userData.experience}</textarea>
+                            </div>
+                            <div>
+                                <label class="text-[9px] font-black text-slate-500 mb-1 block uppercase">Porque quer esta vaga?</label>
+                                <textarea id="app-bio" class="w-full bg-slate-900 border border-slate-800 rounded-xl p-3 text-white text-sm h-20" placeholder="Conte-nos um pouco sobre o seu interesse..."></textarea>
+                            </div>
+                        </div>
+
+                        <div class="mt-10 flex flex-col md:flex-row gap-3">
+                            <button onclick="submitApplication(${j.id})" class="flex-1 gradient-brand py-4 rounded-2xl font-black text-white uppercase text-xs">Enviar Candidatura Agora</button>
+                            <button onclick="openJobDetailsModal(${j.id})" class="px-6 py-4 text-slate-500 font-bold uppercase text-xs">Cancelar</button>
+                        </div>
+                    </div>
+                </div>`;
+            lucide.createIcons();
+        }
+
+        function submitApplication(jobId) {
+            const job = jobs.find(j => j.id === jobId);
+            notifications.push({ id: Date.now(), target: 'company', msg: `NOVA CANDIDATURA! ${document.getElementById('app-name').value} candidatou-se à vaga de ${job.title}.` });
+            notifications.push({ id: Date.now() + 1, target: 'user', msg: `CANDIDATURA ENVIADA! Está a concorrer à vaga em ${job.company}.` });
+            closeModal();
+            showToast('Candidatura enviada com sucesso!');
+        }
+
+        // --- VISÃO DA EMPRESA: CANDIDATOS (COM MAIS INFORMAÇÃO) ---
+        function renderCandidates(area) {
+            area.innerHTML = `<h2 class="text-2xl md:text-3xl font-black mb-6 md:mb-8 uppercase tracking-tighter">Talentos <span class="text-emerald-400">Encontrados</span></h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pb-20">
+                    ${candidates.map(c => `
+                        <div class="card-dark p-6 md:p-8 rounded-[2.5rem] animate-up relative flex flex-col">
+                            <div class="flex items-start gap-5 mb-6">
+                                <div class="w-16 h-16 md:w-20 md:h-20 bg-slate-800 rounded-[1.5rem] flex items-center justify-center text-emerald-400 border border-slate-700 shrink-0">
+                                    <i data-lucide="user-round" class="w-10 h-10"></i>
+                                </div>
+                                <div class="text-left overflow-hidden">
+                                    <h3 class="text-lg md:text-xl font-black text-white uppercase truncate">${c.name}</h3>
+                                    <p class="text-[10px] text-emerald-400 font-black mb-1 uppercase tracking-widest">${c.age} anos • ${c.city}</p>
+                                    <p class="text-[9px] text-slate-500 font-bold uppercase">${c.education}</p>
+                                </div>
+                            </div>
+                            
+                            <div class="space-y-4 text-left flex-1 mb-6">
+                                <div>
+                                    <span class="text-[8px] font-black text-slate-500 uppercase block mb-1">Resumo</span>
+                                    <p class="text-[11px] text-slate-300 leading-relaxed italic">"${c.bio}"</p>
+                                </div>
+                                <div>
+                                    <span class="text-[8px] font-black text-slate-500 uppercase block mb-1">Experiência</span>
+                                    <p class="text-[11px] text-slate-300 leading-relaxed">${c.experience}</p>
+                                </div>
+                            </div>
+
+                            <button onclick="viewCV(${c.id})" class="w-full bg-slate-800/50 py-4 rounded-2xl text-[10px] font-black text-emerald-400 uppercase tracking-tighter hover:bg-emerald-600 hover:text-white border border-emerald-500/20 transition-all">Ver Currículo Completo</button>
+                        </div>`).join('')}
+                </div>`;
+            lucide.createIcons();
+        }
+
+        // --- VISÃO DA EMPRESA: GERIR VAGAS ---
+        function renderCompanyJobs(area) {
+            area.innerHTML = `
+                <div class="flex flex-col md:flex-row md:justify-between md:items-center gap-4 mb-8">
+                    <h2 class="text-2xl md:text-3xl font-black uppercase tracking-tighter">As Minhas <span class="text-emerald-400">Oportunidades</span></h2>
+                    <button onclick="openJobModal()" class="bg-emerald-500 px-6 py-3 rounded-2xl font-black text-white flex items-center justify-center gap-2 transition-transform active:scale-95 uppercase text-xs tracking-tight"><i data-lucide="plus"></i> Anunciar Vaga</button>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pb-20">
+                    ${jobs.map(j => `<div class="card-dark p-6 md:p-8 rounded-[2rem] animate-up">
+                        <h3 class="text-xl font-black text-white uppercase mb-1">${j.title}</h3>
+                        <p class="text-emerald-400 font-bold mb-4 uppercase text-[10px] tracking-widest">${j.city} • ${j.area}</p>
+                        <div class="flex gap-2">
+                            <button onclick="openJobModal(${j.id})" class="flex-1 bg-slate-800 py-3 rounded-xl font-black text-[10px] uppercase hover:bg-slate-700 transition-colors">EDITAR</button>
+                            <button onclick="deleteJob(${j.id})" class="flex-1 bg-red-500/10 py-3 rounded-xl font-black text-[10px] text-red-500 uppercase border border-red-500/20 hover:bg-red-500 hover:text-white transition-all">ELIMINAR</button>
+                        </div>
+                    </div>`).join('')}
+                </div>`;
+            lucide.createIcons();
+        }
+
+        function openJobModal(editId = null) {
+            const job = editId ? jobs.find(j => j.id === editId) : null;
+            const container = document.getElementById('modal-container');
+            container.innerHTML = `
+                <div class="fixed inset-0 z-[150] modal-blur flex items-center justify-center p-4">
+                    <div class="card-dark w-full max-w-2xl rounded-[2rem] p-6 md:p-12 animate-up overflow-y-auto max-h-[90vh]">
+                        <h3 class="text-xl md:text-2xl font-black text-white mb-8 uppercase tracking-tighter">${editId ? 'Editar Oportunidade' : 'Anunciar Nova Vaga'}</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                            <div class="md:col-span-2"><label class="text-[9px] font-black text-slate-500 mb-1 block uppercase">Título da Vaga</label><input type="text" id="j-title" class="w-full bg-slate-900 border border-slate-800 rounded-xl p-3 text-white text-sm" value="${job?.title || ''}"></div>
+                            <div><label class="text-[9px] font-black text-slate-500 mb-1 block uppercase">Salário</label><input type="text" id="j-salary" class="w-full bg-slate-900 border border-slate-800 rounded-xl p-3 text-white text-sm" value="${job?.salary || ''}"></div>
+                            <div><label class="text-[9px] font-black text-slate-500 mb-1 block uppercase">Carga Horária</label><input type="text" id="j-hours" class="w-full bg-slate-900 border border-slate-800 rounded-xl p-3 text-white text-sm" value="${job?.hours || ''}"></div>
+                            <div><label class="text-[9px] font-black text-slate-500 mb-1 block uppercase">Cidade</label><select id="j-city" class="w-full bg-slate-900 border border-slate-800 rounded-xl p-3 text-white text-sm"><option value="Itapetininga" ${job?.city === 'Itapetininga' ? 'selected' : ''}>Itapetininga</option><option value="Sorocaba" ${job?.city === 'Sorocaba' ? 'selected' : ''}>Sorocaba</option><option value="Tatuí" ${job?.city === 'Tatuí' ? 'selected' : ''}>Tatuí</option></select></div>
+                            <div><label class="text-[9px] font-black text-slate-500 mb-1 block uppercase">Área</label><select id="j-area" class="w-full bg-slate-900 border border-slate-800 rounded-xl p-3 text-white text-sm"><option value="Vendas" ${job?.area === 'Vendas' ? 'selected' : ''}>Vendas</option><option value="Marketing" ${job?.area === 'Marketing' ? 'selected' : ''}>Marketing</option><option value="Financeiro" ${job?.area === 'Financeiro' ? 'selected' : ''}>Financeiro</option></select></div>
+                            <div class="md:col-span-2"><label class="text-[9px] font-black text-slate-500 mb-1 block uppercase">Descrição</label><textarea id="j-desc" class="w-full bg-slate-900 border border-slate-800 rounded-xl p-3 text-white text-sm h-24">${job?.description || ''}</textarea></div>
+                            <div class="md:col-span-2"><label class="text-[9px] font-black text-slate-500 mb-1 block uppercase">Requisitos</label><textarea id="j-req" class="w-full bg-slate-900 border border-slate-800 rounded-xl p-3 text-white text-sm h-20">${job?.requirements || ''}</textarea></div>
+                            <div class="md:col-span-2"><label class="text-[9px] font-black text-slate-500 mb-1 block uppercase">Benefícios</label><textarea id="j-ben" class="w-full bg-slate-900 border border-slate-800 rounded-xl p-3 text-white text-sm h-20">${job?.benefits || ''}</textarea></div>
+                        </div>
+                        <div class="mt-8 flex gap-4">
+                            <button onclick="saveJob(${editId})" class="flex-1 bg-emerald-500 py-4 rounded-2xl font-black text-white uppercase text-xs">GUARDAR VAGA</button>
+                            <button onclick="closeModal()" class="px-4 text-slate-500 font-bold uppercase text-xs">Cancelar</button>
+                        </div>
+                    </div>
+                </div>`;
+            lucide.createIcons();
+        }
+
+        function saveJob(editId) {
+            const data = { 
+                id: editId || Date.now(), 
+                title: document.getElementById('j-title').value, 
+                company: userData.name, 
+                description: document.getElementById('j-desc').value, 
+                requirements: document.getElementById('j-req').value,
+                benefits: document.getElementById('j-ben').value,
+                salary: document.getElementById('j-salary').value, 
+                city: document.getElementById('j-city').value, 
+                area: document.getElementById('j-area').value, 
+                type: 'CLT', 
+                model: 'Presencial', 
+                hours: document.getElementById('j-hours').value 
+            };
+            if(editId) jobs = jobs.map(j => j.id === editId ? data : j);
+            else jobs.unshift(data);
+            closeModal();
+            renderView();
+            showToast(editId ? 'Vaga atualizada!' : 'Vaga anunciada!');
+        }
+
+        function deleteJob(id) {
+            jobs = jobs.filter(j => j.id !== id);
+            renderView();
+            showToast('Vaga eliminada.', 'bg-red-600');
+        }
+
+        // --- NOTIFICAÇÕES ---
+        function removeNotification(id) {
+            notifications = notifications.filter(n => n.id !== id);
+            renderNotifications(document.getElementById('content-area'));
+        }
+
+        function renderNotifications(area) {
+            let filterNotif = userRole === 'user' ? notifications.filter(n => n.target === 'user') : notifications.filter(n => n.target === 'company');
+            area.innerHTML = `<h2 class="text-2xl md:text-3xl font-black mb-8 uppercase tracking-tighter">Notificações</h2>`;
+            if (filterNotif.length === 0) {
+                area.innerHTML += `<div class="card-dark p-12 rounded-[2rem] text-center animate-up"><p class="text-slate-500 font-bold uppercase text-xs">Sem novas notificações por enquanto.</p></div>`;
+            } else {
+                area.innerHTML += `<div class="space-y-3 pb-24">
+                    ${filterNotif.map(n => `<div class="card-dark p-4 md:p-6 rounded-2xl border-l-4 ${userRole === 'user' ? 'border-purple-500' : 'border-emerald-500'} animate-up flex justify-between items-center">
+                        <div><p class="text-xs md:text-sm font-bold text-white">${n.msg}</p><span class="text-[8px] text-slate-500 uppercase font-black">agora mesmo</span></div>
+                        <button onclick="removeNotification(${n.id})" class="p-2 text-slate-600 hover:text-red-500 transition-colors"><i data-lucide="x" class="w-4 h-4"></i></button>
+                    </div>`).join('')}
+                </div>`;
+            }
+            lucide.createIcons();
+        }
+
+        // --- PERFIL E CONFIGURAÇÕES ---
+        function renderProfileView(area) {
+            const isUser = userRole === 'user';
+            area.innerHTML = `
+                <div class="max-w-2xl mx-auto card-dark p-6 md:p-10 rounded-[2rem] md:rounded-[2.5rem] animate-up text-center mb-24">
+                    <div class="w-16 h-16 md:w-20 md:h-20 mx-auto mb-6 gradient-brand rounded-2xl flex items-center justify-center text-white shadow-2xl">
+                        <i data-lucide="${isUser ? 'user' : 'building-2'}" class="w-8 h-8 md:w-10 md:h-10"></i>
+                    </div>
+                    <h2 class="text-xl md:text-2xl font-black mb-8 uppercase tracking-tight">Configurações de Perfil</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5 text-left">
+                        <div class="md:col-span-2">
+                            <label class="text-[9px] font-black text-slate-500 mb-1 block uppercase">Nome / Razão Social</label>
+                            <input type="text" id="prof-name" class="w-full bg-slate-900 border border-slate-800 rounded-xl p-3 md:p-4 text-white text-sm" value="${userData.name}">
+                        </div>
+                        <div>
+                            <label class="text-[9px] font-black text-slate-500 mb-1 block uppercase">${isUser ? 'Idade' : 'Anos de Empresa'}</label>
+                            <input type="text" id="prof-age" class="w-full bg-slate-900 border border-slate-800 rounded-xl p-3 md:p-4 text-white text-sm" value="${isUser ? userData.age : userData.years}">
+                        </div>
+                        <div>
+                            <label class="text-[9px] font-black text-slate-500 mb-1 block uppercase">Localização / Morada</label>
+                            <input type="text" id="prof-address" class="w-full bg-slate-900 border border-slate-800 rounded-xl p-3 md:p-4 text-white text-sm" value="${userData.address}">
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="text-[9px] font-black text-slate-500 mb-1 block uppercase">Biografia / Descrição da Empresa</label>
+                            <textarea id="prof-bio" class="w-full bg-slate-900 border border-slate-800 rounded-xl p-3 md:p-4 text-white text-sm h-24">${userData.bio}</textarea>
+                        </div>
+                    </div>
+                    <div class="flex flex-col md:flex-row gap-3 mt-10">
+                        <button onclick="saveProfile()" class="flex-1 ${isUser ? 'bg-purple-600' : 'bg-emerald-600'} py-3 md:py-4 rounded-xl font-black text-white uppercase text-[10px] md:text-xs">GUARDAR ALTERAÇÕES</button>
+                        ${isUser ? `<button onclick="openCVModal()" class="flex-1 bg-slate-800 py-3 md:py-4 rounded-xl font-black text-purple-400 uppercase text-[10px] md:text-xs">O MEU CURRÍCULO</button>` : ''}
+                    </div>
+                </div>`;
+            lucide.createIcons();
+        }
+
+        // --- GESTÃO DE CURRÍCULO (FUNCIONALIDADE RESTAURADA) ---
+        function openCVModal() {
+            const container = document.getElementById('modal-container');
+            container.innerHTML = `
+                <div class="fixed inset-0 z-[150] modal-blur flex items-center justify-center p-4">
+                    <div class="card-dark w-full max-w-2xl rounded-[2.5rem] p-6 md:p-12 animate-up overflow-y-auto max-h-[90vh]">
+                        <h3 class="text-xl md:text-2xl font-black text-white uppercase tracking-tighter mb-8">Currículo Detalhado</h3>
+                        
+                        <!-- ÁREA DE UPLOAD RESTAURADA -->
+                        <div class="mb-8 p-6 bg-slate-900 border-2 border-dashed border-slate-700 rounded-2xl text-center">
+                            <i data-lucide="file-up" class="w-10 h-10 mx-auto mb-3 text-purple-400"></i>
+                            <p class="text-xs text-white font-bold mb-1">Anexe o seu ficheiro (PDF ou Doc)</p>
+                            <p class="text-[9px] text-slate-500 uppercase mb-4">${userData.cvFileName || 'Nenhum ficheiro selecionado'}</p>
+                            <input type="file" id="cv-file" class="hidden" onchange="handleFileSelect(this)">
+                            <button onclick="document.getElementById('cv-file').click()" class="bg-slate-800 px-4 py-2 rounded-lg text-[9px] font-black text-white uppercase">Selecionar do Dispositivo</button>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 text-left">
+                            <div class="md:col-span-2"><label class="text-[9px] font-black text-slate-500 mb-1 block uppercase">Nome Completo</label><input type="text" id="cv-name" class="w-full bg-slate-900 border border-slate-800 rounded-xl p-3 text-white text-sm" value="${userData.name}"></div>
+                            <div><label class="text-[9px] font-black text-slate-500 mb-1 block uppercase">Telefone</label><input type="text" id="cv-phone" class="w-full bg-slate-900 border border-slate-800 rounded-xl p-3 text-white text-sm" value="${userData.phone}"></div>
+                            <div><label class="text-[9px] font-black text-slate-500 mb-1 block uppercase">Habilitações</label><input type="text" id="cv-edu" class="w-full bg-slate-900 border border-slate-800 rounded-xl p-3 text-white text-sm" value="${userData.education}"></div>
+                            <div class="md:col-span-2"><label class="text-[9px] font-black text-slate-500 mb-1 block uppercase">Experiência Profissional</label><textarea id="cv-exp" class="w-full bg-slate-900 border border-slate-800 rounded-xl p-3 text-white text-sm h-32">${userData.experience}</textarea></div>
+                        </div>
+                        <div class="mt-8 flex flex-col md:flex-row gap-3">
+                            <button onclick="saveCV()" class="flex-1 gradient-brand py-4 rounded-2xl font-black text-white uppercase text-xs">ATUALIZAR CURRÍCULO</button>
+                            <button onclick="closeModal()" class="px-6 py-2 text-slate-500 font-bold uppercase text-xs">Voltar</button>
+                        </div>
+                    </div>
+                </div>`;
+            lucide.createIcons();
+        }
+
+        function handleFileSelect(input) {
+            if(input.files.length > 0) {
+                userData.cvFileName = input.files[0].name;
+                showToast(`Ficheiro ${userData.cvFileName} selecionado!`);
+                openCVModal(); // Atualiza o modal para mostrar o nome do ficheiro
+            }
+        }
+
+        function saveCV() {
+            userData.name = document.getElementById('cv-name').value;
+            userData.phone = document.getElementById('cv-phone').value;
+            userData.education = document.getElementById('cv-edu').value;
+            userData.experience = document.getElementById('cv-exp').value;
+            showToast('Currículo atualizado!');
+            closeModal();
+            renderView();
+        }
+
+        function saveProfile() {
+            userData.name = document.getElementById('prof-name').value;
+            if(userRole === 'user') userData.age = document.getElementById('prof-age').value;
+            else userData.years = document.getElementById('prof-age').value;
+            userData.address = document.getElementById('prof-address').value;
+            userData.bio = document.getElementById('prof-bio').value;
+            showToast('Perfil atualizado!');
+            renderView();
+        }
+
+        // --- AUXILIARES ---
+        function updateJobFilter(key, val) {
+            jobFilters[key] = val;
+            renderJobsView(document.getElementById('content-area'));
+        }
+
+        function toggleFavorite(id) {
+            if (userData.favorites.includes(id)) userData.favorites = userData.favorites.filter(favId => favId !== id);
+            else userData.favorites.push(id);
+            renderJobsView(document.getElementById('content-area'));
+        }
+
+        function viewCV(id) {
+            const c = candidates.find(can => can.id === id) || { name: 'Candidato', education: 'Não informada', experience: 'Sem experiência' };
+            const container = document.getElementById('modal-container');
+            container.innerHTML = `
+                <div class="fixed inset-0 z-[150] modal-blur flex items-center justify-center p-4">
+                    <div class="bg-white text-slate-900 w-full max-w-xl rounded-[2.5rem] p-8 md:p-12 animate-up relative overflow-y-auto max-h-[90vh]">
+                        <button onclick="closeModal()" class="absolute top-8 right-8 text-slate-400 hover:text-slate-900"><i data-lucide="x"></i></button>
+                        <div class="flex items-center gap-4 mb-8">
+                            <div class="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-xl flex items-center justify-center">
+                                <i data-lucide="file-text"></i>
+                            </div>
+                            <h3 class="text-2xl font-black uppercase tracking-tight">${c.name}</h3>
+                        </div>
+                        <div class="space-y-6 mb-10 text-left border-t border-slate-100 pt-6">
+                            <section><h4 class="text-[10px] font-black text-emerald-600 uppercase mb-2">Formação</h4><p class="text-sm font-bold text-slate-700">${c.education}</p></section>
+                            <section><h4 class="text-[10px] font-black text-emerald-600 uppercase mb-2">Experiência Profissional</h4><p class="text-xs leading-relaxed text-slate-600">${c.experience}</p></section>
+                            <section><h4 class="text-[10px] font-black text-emerald-600 uppercase mb-2">Contacto</h4><p class="text-xs font-bold text-slate-700">${c.phone || '(15) 00000-0000'}</p></section>
+                        </div>
+                        <button class="w-full bg-emerald-600 text-white py-4 rounded-2xl font-black text-xs uppercase shadow-xl shadow-emerald-500/20 active:scale-95 transition-transform" onclick="openConvocationModal('${c.name}')">CONVOCAR PARA ENTREVISTA</button>
+                    </div>
+                </div>`;
+            lucide.createIcons();
+        }
+
+        function openConvocationModal(name) {
+            const container = document.getElementById('modal-container');
+            container.innerHTML = `
+                <div class="fixed inset-0 z-[160] modal-blur flex items-center justify-center p-4">
+                    <div class="card-dark w-full max-w-md rounded-[2.5rem] p-8 animate-up">
+                        <h3 class="text-lg font-black text-white uppercase mb-8">Agendar com ${name}</h3>
+                        <div class="space-y-5 text-left">
+                            <div><label class="text-[9px] font-black text-slate-500 mb-1 block uppercase">Data Sugerida</label><input type="date" id="conv-date" class="w-full bg-slate-900 border border-slate-800 rounded-xl p-4 text-white text-sm"></div>
+                            <div><label class="text-[9px] font-black text-slate-500 mb-1 block uppercase">Hora Sugerida</label><input type="time" id="conv-time" class="w-full bg-slate-900 border border-slate-800 rounded-xl p-4 text-white text-sm"></div>
+                        </div>
+                        <button onclick="confirmConvocation('${name}')" class="w-full bg-emerald-600 py-4 rounded-2xl font-black text-white uppercase text-xs mt-8">Confirmar Convite</button>
+                        <button onclick="closeModal()" class="w-full py-2 text-slate-500 font-bold uppercase text-xs mt-3">Voltar</button>
+                    </div>
+                </div>`;
+            lucide.createIcons();
+        }
+
+        function confirmConvocation(name) {
+            notifications.push({ id: Date.now(), target: 'user', msg: `CONVOCADO! ${userData.name} convocou-te para entrevista dia ${document.getElementById('conv-date').value}.` });
+            showToast(`Convocação enviada para ${name}!`);
+            closeModal();
+        }
+
+        function closeModal() { document.getElementById('modal-container').innerHTML = ''; }
+
+        function showToast(msg, bgColor = 'bg-purple-600') {
+            const toast = document.getElementById('toast');
+            const toastBody = document.getElementById('toast-body');
+            toastBody.className = `${bgColor} px-6 py-3 rounded-2xl shadow-2xl font-bold flex items-center gap-3 animate-up text-white text-xs`;
+            document.getElementById('toast-msg').innerText = msg;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 3000);
+            lucide.createIcons();
+        }
+
+        lucide.createIcons();
+    </script>
+</body>
+</html>
